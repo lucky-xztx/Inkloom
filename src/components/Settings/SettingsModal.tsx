@@ -10,6 +10,7 @@ import { RangeSlider, SegmentedControl, ToggleSwitch } from '../ui/Controls';
 import { TypingFeedback } from '../ui/TypingFeedback';
 import { AiSettings } from './AiSettings';
 import { PomodoroSettings } from './PomodoroSettings';
+import { DeskPetSettings } from './DeskPetSettings';
 
 const categories = [
   { id: 'appearance', label: '主题与外观', intro: '选择主题，调整工作区里显示的界面元素。', icon: Palette },
@@ -213,6 +214,7 @@ export function SettingsModal({ open, origin, onClose, onReopen, onExited, initi
               <ToggleSwitch title="每日写作名言" description="在侧栏底部展示离线名言，可换一句或插入引用。" checked={settings.showDailyQuote} onChange={(showDailyQuote) => void update({ showDailyQuote })} />
               <ToggleSwitch title="显示状态栏" description="在窗口底部显示字数和主题切换。" checked={settings.showStatusBar} onChange={(showStatusBar) => void update({ showStatusBar })} />
             </Card>
+            <DeskPetSettings />
           </>}
           {category === 'motion' && <MotionSettings />}
           {category === 'layout' && <Card title="正文排版">

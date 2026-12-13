@@ -4,34 +4,23 @@ import { formatQuoteMarkdown, getDailyQuoteIndex, writingQuotes } from '../../da
 import { useEditorStore } from '../../stores/useEditorStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { PomodoroSettings } from '../Settings/PomodoroSettings';
+import { DeskPetSettings } from '../Settings/DeskPetSettings';
+import { CompanionCat, type Mood } from './CompanionCat';
 import { useRetained, useSurfaceMotion } from '../ui/useSurfaceMotion';
 import { pomodoroPhases, usePomodoro } from './usePomodoro';
 import '../../styles/pomodoro.css';
 
 const focusPresets = [15, 25, 45, 60] as const;
 const replies = ['摸到一只墨灵。', '喵。继续写，我在。', '今天也值得好好落笔。', '小憩一下，墨水不会跑。', '下一句，慢慢来。'];
-type Mood = 'typing' | 'saved' | 'petted';
-
-function Cat({ reaction, focusing }: { reaction: Mood | null; focusing: boolean }) {
-  return <svg viewBox="0 0 64 48" fill="none" aria-hidden="true" className={reaction === 'petted' || reaction === 'saved' ? 'pet-reaction' : undefined}>
-    <ellipse cx="33" cy="42" rx="23" ry="3.2" fill="var(--ink-accent-soft)" />
-    <path d="M46 39c13 4 17-6 12-11-3-3-8-2-10 1" stroke="var(--ink-fg)" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M13 25 11 7q1-3 4-1l11 8q7-2 13 0l10-8q3-2 4 1l-2 18q2 16-18 16T13 25Z" fill="var(--ink-surface)" stroke="var(--ink-fg)" strokeWidth="2.2" strokeLinejoin="round" />
-    <path d="m15 10 8 6-7 4Zm34 0-8 6 7 4Z" fill="var(--ink-accent)" opacity=".36" />
-    <path d="M14 27l-5-1m6 5-5 1m39-5 5-1m-6 5 5 1" stroke="var(--ink-fg)" strokeWidth="1.4" strokeLinecap="round" />
-    {focusing || reaction === 'petted'
-      ? <path d="M21 27q2-4 5 0m12 0q3-4 5 0" stroke="var(--ink-fg)" strokeWidth="1.8" strokeLinecap="round" />
-      : <><circle cx="24" cy="26" r="1.9" fill="var(--ink-fg)" /><circle cx="40" cy="26" r="1.9" fill="var(--ink-fg)" /></>}
-    <path d="m30 30 2 1.5L34 30m-2 1.5q-2 4-5 1.5m5-1.5q2 4 5 1.5" stroke="var(--ink-accent-ink)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>;
-}
 
 function DeskPet({ visible, pomodoro }: { visible: boolean; pomodoro: ReturnType<typeof usePomodoro> }) {
   const { phase, status, seconds, completions, count, toggle, reset, selectPhase, applyPreset } = pomodoro;
   const [reaction, setReaction] = useState<Mood | null>(null);
   const [reply, setReply] = useState(0);
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const [present, release] = useRetained(optionsOpen && visible || null);
+  const [panel, setPanel] = useState<'timer' | 'pet' | null>(null);
+  const optionsOpen = panel !== null;
+  const [present, release] = useRetained(visible ? panel : null);
+  const panelTitle = present === 'pet' ? '下班倒计时与桌宠设置' : '番茄钟快捷设置';
   const popoverId = useId();
   const gear = useRef<HTMLButtonElement>(null);
   const playPause = useRef<HTMLButtonElement>(null);
@@ -56,18 +45,18 @@ function DeskPet({ visible, pomodoro }: { visible: boolean; pomodoro: ReturnType
     if (previousCompletion.current !== completions && visible) react('saved', 2800);
     previousCompletion.current = completions;
   }, [completions, react, visible]);
-  useEffect(() => { if (!visible) setOptionsOpen(false); }, [visible]);
+  useEffect(() => { if (!visible) setPanel(null); }, [visible]);
   useEffect(() => {
     if (!optionsOpen || !visible) return;
     close.current?.focus();
     const onOutside = (event: Event) => {
       const target = event.target;
-      if (target instanceof Node && !popover.current?.contains(target) && !gear.current?.contains(target)) setOptionsOpen(false);
+      if (target instanceof Node && !popover.current?.contains(target) && !gear.current?.contains(target)) setPanel(null);
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault();
-      setOptionsOpen(false);
+      setPanel(null);
       gear.current?.focus();
     };
     document.addEventListener('pointerdown', onOutside);
@@ -98,7 +87,8 @@ function DeskPet({ visible, pomodoro }: { visible: boolean; pomodoro: ReturnType
   }, [react, visible]);
   const label = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   const toggleLabel = `${running ? '暂停' : '开始'}${phaseName}计时`;
-  const caption = reaction === 'petted' ? replies[reply] : reaction === 'saved' ? '干得好，伸个懒腰。' : running
+  const caption = reaction === 'fed' ? '好香！再来一条？' : reaction === 'playing' ? '接住啦！再扔一次。'
+    : reaction === 'petted' ? replies[reply] : reaction === 'saved' ? '干得好，伸个懒腰。' : running
     ? phase === 'focus' ? '陪你专注这一小段。' : '一起伸个懒腰。'
     : reaction === 'typing' ? '墨灵在听键盘声。' : '坐在纸边，陪你写。';
   return <div className="desk-pet" data-mood={reaction ?? (running ? 'focusing' : 'idle')}>
@@ -110,19 +100,22 @@ function DeskPet({ visible, pomodoro }: { visible: boolean; pomodoro: ReturnType
         </button>
         {status !== 'idle' && <button type="button" className="icon-button" aria-label={`重置${phaseName}计时`} title={`重置${phaseName}计时`}
           onClick={() => { reset(); playPause.current?.focus(); }}><RotateCcw size={12} /></button>}
-        <button type="button" ref={gear} className="icon-button" aria-label="番茄钟快捷设置" title="番茄钟快捷设置" aria-haspopup="dialog" aria-expanded={optionsOpen} aria-controls={optionsOpen ? popoverId : undefined}
-          onClick={() => setOptionsOpen((open) => !open)}><Settings2 size={14} /></button>
+        <button type="button" className="icon-button" aria-label="番茄钟快捷设置" title="番茄钟快捷设置" aria-haspopup="dialog" aria-expanded={panel === 'timer'} aria-controls={panel === 'timer' ? popoverId : undefined}
+          onClick={(event) => { gear.current = event.currentTarget; setPanel(panel === 'timer' ? null : 'timer'); }}><Settings2 size={14} /></button>
       </div>
     </div>
     <div className="pomodoro-summary"><span className="pomodoro-phase" data-phase={phase}>{phaseName}{status === 'paused' ? ' · 已暂停' : ''}</span><span>今日专注 {count} 次</span></div>
-    <div className="pet-body">
-      <button type="button" className="pet-button" aria-label="抚摸墨灵小猫" title="抚摸墨灵小猫" onClick={() => { setReply(nextReply.current++ % replies.length); react('petted', 2600); }}><Cat reaction={reaction} focusing={running && phase === 'focus'} /></button>
-      <p aria-live="polite">{caption}</p>
-    </div>
-    {present && <div inert={!optionsOpen || !visible} ref={popover} id={popoverId} role="dialog" aria-label="番茄钟快捷设置" className="pomodoro-popover">
-      <div className="companion-heading"><strong>番茄钟</strong>
-        <button ref={close} type="button" className="icon-button" aria-label="关闭番茄钟快捷设置" title="关闭" onClick={() => { setOptionsOpen(false); gear.current?.focus(); }}><X size={14} /></button>
+    <CompanionCat visible={visible} reaction={reaction} caption={caption} popoverId={popoverId} expanded={panel === 'pet'}
+      openSettings={(event) => { gear.current = event.currentTarget; setPanel(panel === 'pet' ? null : 'pet'); }}
+      interact={(action) => {
+        if (action === 'petted') setReply(nextReply.current++ % replies.length);
+        react(action, 2600);
+      }} />
+    {present && <div inert={!optionsOpen || !visible} ref={popover} id={popoverId} role="dialog" aria-label={panelTitle} className="pomodoro-popover">
+      <div className="companion-heading"><strong>{present === 'pet' ? '桌宠设置' : '番茄钟'}</strong>
+        <button ref={close} type="button" className="icon-button" aria-label={`关闭${panelTitle}`} title="关闭" onClick={() => { setPanel(null); gear.current?.focus(); }}><X size={14} /></button>
       </div>
+      {present === 'pet' ? <div className="pomodoro-more"><DeskPetSettings /></div> : <>
       <div role="group" aria-label="计时阶段" className="pomodoro-choices">
         {pomodoroPhases.map(({ id, label }) => <button type="button" key={id} aria-pressed={id === phase} disabled={status !== 'idle'} onClick={() => selectPhase(id)}>{label}</button>)}
       </div>
@@ -132,6 +125,7 @@ function DeskPet({ visible, pomodoro }: { visible: boolean; pomodoro: ReturnType
       </div>
       {status !== 'idle' && <p>重置后可切换阶段或更改本轮时长。</p>}
       <details className="pomodoro-more"><summary>自定义时长与提醒</summary><PomodoroSettings /></details>
+      </>}
     </div>}
   </div>;
 }

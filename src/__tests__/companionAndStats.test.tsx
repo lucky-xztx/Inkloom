@@ -54,6 +54,50 @@ describe('离线内容与统计', () => {
 });
 
 describe('侧栏陪伴', () => {
+  it('按本地工作日倒数，准点下班，收起后恢复时按当前时间校准', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 14, 17, 59, 58, 800));
+    useSettingsStore.setState({ settings: { ...defaultSettings, showWorkCountdown: true, workDays: [1] } });
+    const view = render(<SidebarCompanion />);
+    expect(screen.getByRole('timer').textContent).toBe('00:00:02');
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.getByRole('timer').textContent).toBe('00:00:01');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByText('下班啦')).toBeTruthy();
+    expect(screen.getByRole('timer').textContent).toBe('00:00:00');
+    view.rerender(<SidebarCompanion visible={false} />);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.setSystemTime(new Date(2026, 11, 15, 10));
+    view.rerender(<SidebarCompanion />);
+    expect(screen.getByText('今天休息')).toBeTruthy();
+    expect(screen.queryByRole('timer')).toBeNull();
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('快捷设置更改工作日和时间不打断番茄钟，喂鱼后可立即切换到玩球', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 13, 17, 47, 27));
+    render(<SidebarCompanion />);
+    fireEvent.click(button('开始专注计时'));
+    fireEvent.click(button('下班倒计时与桌宠设置'));
+    fireEvent.click(screen.getByRole('switch', { name: '下班倒计时' }));
+    expect(screen.getByText('今天休息')).toBeTruthy();
+    fireEvent.click(button('周日'));
+    expect(screen.getByRole('timer').textContent).toBe('00:12:33');
+    fireEvent.change(screen.getByLabelText('下班时间'), { target: { value: '19:15' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(button('下班倒计时与桌宠设置'));
+    fireEvent.click(button('喂墨灵吃鱼'));
+    expect(screen.getByText('好香！再来一条？')).toBeTruthy();
+    fireEvent.click(button('陪墨灵玩球'));
+    expect(screen.getByText('接住啦！再扔一次。')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.getByRole('timer').textContent).toBe('01:27:30');
+    expect(button('暂停专注计时').textContent).toContain('24:57');
+    expect(screen.getByText('陪你专注这一小段。')).toBeTruthy();
+  });
+
   it('抚摸会回应并可切换名言；禁用两项时移除卡片', () => {
     const { container } = render(<SidebarCompanion />);
     expect(screen.getByText('坐在纸边，陪你写。')).toBeTruthy();

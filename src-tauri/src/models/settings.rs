@@ -28,6 +28,11 @@ pub struct AppSettings {
     pub sidebar_width: u16,
     pub show_status_bar: bool,
     pub show_desk_pet: bool,
+    pub pet_coat: String,
+    pub pet_motion: bool,
+    pub show_work_countdown: bool,
+    pub work_end_time: String,
+    pub work_days: Vec<i32>,
     pub show_daily_quote: bool,
     pub font_family: String,
     pub code_font_family: String,
@@ -76,6 +81,11 @@ impl Default for AppSettings {
             sidebar_width: 252,
             show_status_bar: true,
             show_desk_pet: true,
+            pet_coat: "ginger".into(),
+            pet_motion: true,
+            show_work_countdown: false,
+            work_end_time: "18:00".into(),
+            work_days: vec![1, 2, 3, 4, 5],
             show_daily_quote: true,
             font_family: "system".into(),
             code_font_family: "system".into(),
@@ -159,6 +169,22 @@ impl AppSettings {
         }
         if !matches!(self.typing_effect.as_str(), "off" | "glow" | "ripple") {
             self.typing_effect = "off".into();
+        }
+        if !matches!(self.pet_coat.as_str(), "ginger" | "silver" | "cocoa") {
+            self.pet_coat = "ginger".into();
+        }
+        if !matches!(
+            self.work_end_time.as_bytes(),
+            [b'0'..=b'1', b'0'..=b'9', b':', b'0'..=b'5', b'0'..=b'9']
+                | [b'2', b'0'..=b'3', b':', b'0'..=b'5', b'0'..=b'9']
+        ) {
+            self.work_end_time = "18:00".into();
+        }
+        self.work_days.retain(|day| (1..=7).contains(day));
+        self.work_days.sort_unstable();
+        self.work_days.dedup();
+        if self.work_days.is_empty() {
+            self.work_days = Self::default().work_days;
         }
         self.temp_data_dir = self.temp_data_dir.trim().into();
         if !matches!(self.ai_provider.as_str(), "openai" | "claude") {

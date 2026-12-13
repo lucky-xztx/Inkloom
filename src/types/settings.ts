@@ -1,6 +1,7 @@
 export type AiProvider = 'openai' | 'claude';
 export type AiLayoutPreset = 'auto' | 'tech-note' | 'article' | 'study-summary' | 'meeting-brief' | 'clean-only';
 export type PomodoroSound = 'chime' | 'bell' | 'wood' | 'digital' | 'none';
+export type PetCoat = 'ginger' | 'silver' | 'cocoa';
 
 export const aiPresets: Record<AiLayoutPreset, string> = {
   auto: '智能推荐', 'tech-note': '技术笔记', article: '文章', 'study-summary': '学习总结',
@@ -64,6 +65,11 @@ export interface AppSettings {
   showSidebar: boolean;
   sidebarWidth: number;
   showDeskPet: boolean;
+  petCoat: PetCoat;
+  petMotion: boolean;
+  showWorkCountdown: boolean;
+  workEndTime: string;
+  workDays: number[];
   showDailyQuote: boolean;
   showStatusBar: boolean;
   fontFamily: string;
@@ -107,6 +113,8 @@ export interface AppSettings {
 export const defaultSettings: AppSettings = {
   theme: 'apple-glass', customCss: '', showSidebar: true, sidebarWidth: 252,
   showStatusBar: true, showDeskPet: true, showDailyQuote: true,
+  petCoat: 'ginger', petMotion: true, showWorkCountdown: false,
+  workEndTime: '18:00', workDays: [1, 2, 3, 4, 5],
   fontFamily: 'system', codeFontFamily: 'system',
   codeBlockStyle: 'macos', codeBlockLineNumbers: true,
   fontSize: 17, lineHeight: 1.75, contentMaxWidth: 780, defaultMode: 'rich',
@@ -124,8 +132,16 @@ export function normalizeFeatureSettings(settings: AppSettings): AppSettings {
   const limit = (value: number, min: number, max: number, fallback: number) =>
     Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
   const text = (value: unknown, max: number) => typeof value === 'string' ? [...value.trim()].slice(0, max).join('') : '';
+  const workDays = Array.isArray(settings.workDays)
+    ? [1, 2, 3, 4, 5, 6, 7].filter((day) => settings.workDays.includes(day)) : [];
   return {
     ...settings,
+    petCoat: settings.petCoat === 'silver' || settings.petCoat === 'cocoa' ? settings.petCoat : 'ginger',
+    petMotion: settings.petMotion !== false,
+    showWorkCountdown: settings.showWorkCountdown === true,
+    workEndTime: typeof settings.workEndTime === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(settings.workEndTime)
+      ? settings.workEndTime : defaultSettings.workEndTime,
+    workDays: workDays.length ? workDays : defaultSettings.workDays,
     motionStyle: settings.motionStyle === 'subtle' || settings.motionStyle === 'fluid' ? settings.motionStyle : 'standard',
     typingEffect: settings.typingEffect === 'glow' || settings.typingEffect === 'ripple' ? settings.typingEffect : 'off',
     aiProvider: settings.aiProvider === 'claude' ? 'claude' : 'openai',

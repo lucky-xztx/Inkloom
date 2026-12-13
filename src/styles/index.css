@@ -311,7 +311,8 @@ input[type="checkbox"] { accent-color: var(--ink-accent-ink); }
 .range-control input:hover::-moz-range-thumb { transform: scale(1.08); }
 .range-value { flex: none; min-width: 60px; padding: 3px 5px; border-radius: 6px; background: var(--ink-code-bg); color: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .segmented-control { display: inline-flex; flex-wrap: wrap; justify-content: end; }
-.segmented-control label { cursor: pointer; }
+/* Keep the visually hidden radio inside its label when the browser scrolls it into focus. */
+.segmented-control label { position: relative; cursor: pointer; }
 .segmented-control label > span { display: grid; place-items: center; min-height: var(--ink-compact-height); white-space: nowrap; padding-inline: 8px; border-radius: var(--ink-control-radius); font-size: 12px; color: var(--ink-muted); transition: background-color var(--ink-duration) var(--ink-ease); }
 .segmented-control input:focus-visible + span { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
 
@@ -322,11 +323,8 @@ input[type="checkbox"] { accent-color: var(--ink-accent-ink); }
 .sidebar-hints kbd { border: 1px solid var(--ink-border); border-radius: 5px; background: var(--ink-input-bg); padding: 1px 6px; box-shadow: 0 1px 0 var(--ink-border); font: 11px/1.5 system-ui, sans-serif; white-space: nowrap; }
 .sidebar-companion { margin-top: auto; border: 0; background: color-mix(in srgb, var(--ink-card-bg) 68%, transparent); }
 .companion-heading { min-height: 24px; }
-.pet-body, .focus-timer, .quote-actions, .timer-toggle { display: flex; align-items: center; gap: 4px; }
-.pet-body p { line-height: 1.4; }
-.pet-button { display: grid; place-items: center; flex: 0 0 50px; padding: 1px; border-radius: var(--ink-control-radius); }
-.pet-button svg { width: 46px; height: auto; }
-.pet-button:hover, .timer-toggle:hover { background: var(--ink-accent-soft); }
+.focus-timer, .quote-actions, .timer-toggle { display: flex; align-items: center; gap: 4px; }
+.timer-toggle:hover { background: var(--ink-accent-soft); }
 .timer-toggle { min-height: 24px; padding: 1px 8px; border-radius: var(--ink-control-radius); background: var(--ink-control-track); color: var(--ink-fg); font: 12px var(--ink-code-font); font-variant-numeric: tabular-nums; }
 .timer-toggle[aria-pressed='true'] { color: var(--ink-accent-ink); background: var(--ink-tab-active-bg); }
 .sidebar-companion .icon-button { width: 24px; height: 24px; }
@@ -355,8 +353,6 @@ input[type="checkbox"] { accent-color: var(--ink-accent-ink); }
   .timer-toggle { padding-inline: 4px; font-size: 11px; }
   .pomodoro-summary { font-size: 11px; }
 }
-.pet-reaction { animation: ink-pet-reaction var(--ink-duration-slow) var(--ink-ease); transform-origin: center 85%; }
-@keyframes ink-pet-reaction { 50% { transform: translateY(-3px) rotate(-4deg); } }
 .outline button span { overflow: hidden; text-overflow: ellipsis; }
 .outline button small { flex: none; color: var(--ink-muted); font: 9px/1 var(--ink-code-font); opacity: .64; }
 .outline button:is([data-heading-level='1'], [data-heading-level='2']) span { font-weight: 630; }
@@ -528,9 +524,9 @@ input[type="checkbox"] { accent-color: var(--ink-accent-ink); }
 }
 :is(.icon-button, .subtle-button, .accent-button, .theme-card, .sidebar-tabs button, .settings-body nav button):active:not(:disabled) { scale: var(--ink-press, .97); }
 @keyframes ink-panel-in { from { opacity: 0; translate: 0 var(--ink-panel-lift, 4px); } to { opacity: 1; translate: 0 0; } }
-:root[data-motion='off'] :is(.ink-panel-in, .notice, .editor-context-menu, .find-replace-bar, .pet-reaction) { animation: none; }
+:root[data-motion='off'] :is(.ink-panel-in, .notice, .editor-context-menu, .find-replace-bar) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  :root :is(.ink-panel-in, .notice, .editor-context-menu, .find-replace-bar, .pet-reaction) { animation: none; }
+  :root :is(.ink-panel-in, .notice, .editor-context-menu, .find-replace-bar) { animation: none; }
 }
 
 /* GFM tables, locally resolved images, and storage controls. */

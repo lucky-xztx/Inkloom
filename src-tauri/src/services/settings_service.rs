@@ -53,6 +53,11 @@ mod tests {
             code_block_style: "terminal".into(),
             code_block_line_numbers: false,
             show_desk_pet: false,
+            show_work_countdown: true,
+            work_end_time: "17:45".into(),
+            work_days: vec![2, 4, 7],
+            pet_coat: "silver".into(),
+            pet_motion: false,
             show_daily_quote: false,
             ai_provider: "claude".into(),
             ai_model: "custom-model".into(),
@@ -81,6 +86,9 @@ mod tests {
         assert_eq!(settings.code_block_style, "macos");
         assert!(settings.code_block_line_numbers);
         assert!(settings.show_desk_pet);
+        assert!(!settings.show_work_countdown);
+        assert_eq!(settings.work_end_time, "18:00");
+        assert_eq!(settings.work_days, [1, 2, 3, 4, 5]);
         assert!(settings.show_daily_quote);
         assert_eq!(settings.ai_provider, "openai");
         assert_eq!(settings.ai_default_preset, "auto");
